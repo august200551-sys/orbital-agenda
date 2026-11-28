@@ -105,6 +105,8 @@ React 通过 `useSyncExternalStore` 读取 `Simulation.getSnapshot()`。用户�
 - 极光使用 `aurora-ovation.png/json`，不再加载旧南北极光艺术图。
 - 普通云层、天气 Worker、天气求解和海岸瓦片已移除，不要重新引入同名残留。
 
+`vite.config.ts` 会在构建时检测 `public/` 中权利受限素材是否实际存在，并通过 `src/game/optional-assets.ts` 提供给场景和事件 UI。公开克隆缺少这些文件时使用程序化模型或图标回退；完整本地版本继续加载原始文件。新增可选素材时应沿用这一模式，避免启动或事件打开时产生 404。
+
 调试接口：
 
 - `window.__GAME_READY__`：首帧渲染后置为 true。

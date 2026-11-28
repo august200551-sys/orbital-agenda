@@ -197,9 +197,9 @@ function ChangeMissionModal({ state, controller }: { state: GameSnapshot; contro
   const step = CHANGE_MISSION_SEQUENCE.indexOf(eventId) + 1;
   return <div className="modal-backdrop lunar-science-backdrop change-mission-backdrop">
     <section className="lunar-science-modal change-mission-modal" role="dialog" aria-modal="true" aria-labelledby="change-mission-title" aria-describedby="change-mission-body">
-      <aside className="lunar-science-visual has-image change-mission-visual">
+      <aside className={`lunar-science-visual ${event.image ? "has-image" : ""} change-mission-visual`}>
         <span>中国探月工程</span>
-        <img className="lunar-science-map change-mission-image" src={event.image} alt={event.imageAlt} />
+        {event.image ? <img className="lunar-science-map change-mission-image" src={event.image} alt={event.imageAlt} /> : <div className="lunar-science-orbit"><Moon size={38} /></div>}
         <div className="lunar-science-sequence" aria-label={`三份成果中的第 ${step} 份`}>
           {CHANGE_MISSION_SEQUENCE.map((id, index) => <i key={id} className={index < step ? "active" : ""}>{String(index + 1).padStart(2, "0")}</i>)}
         </div>

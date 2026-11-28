@@ -1,3 +1,4 @@
+import { OPTIONAL_ASSETS } from "./optional-assets";
 import type { LunarScienceEventId } from "./types";
 
 export interface LunarScienceEventDef {
@@ -42,6 +43,6 @@ export const LUNAR_SCIENCE_EVENTS: Record<LunarScienceEventId, LunarScienceEvent
     reference: "Scholten, F., Oberst, J., Matz, K.-D., Roatsch, T., Wählisch, M., Speyerer, E.J. and Robinson, M.S. (2012) ‘GLD100: The near-global lunar 100 m raster DTM from LROC WAC stereo image data’, Journal of Geophysical Research: Planets, 117, E00H17. ",
     url: "https://doi.org/10.1029/2011JE003926",
     linkLabel: "https://doi.org/10.1029/2011JE003926",
-    image: "/images/gld100-lunar-topography.png",
+    image: OPTIONAL_ASSETS.lunarTopography ? "/images/gld100-lunar-topography.png" : undefined,
   },
 };

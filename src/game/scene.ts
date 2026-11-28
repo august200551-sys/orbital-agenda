@@ -11,6 +11,7 @@ import {
   createEllipsoidGeometry, setGeographicRadius,
 } from "./earth-system";
 import { setSolarDirectionEcliptic, solarDeclination, solarEclipticLongitude } from "./solar";
+import { OPTIONAL_ASSETS } from "./optional-assets";
 import type { BlocId, GameSnapshot, Zone } from "./types";
 
 const ZONE_POSITIONS: Record<Zone, THREE.Vector3> = {
@@ -885,7 +886,30 @@ export class OrbitalScene {
     this.tsmcAnchor.add(model);
   }
 
+  private installTsmcFallback(): void {
+    const fallback = new THREE.Group();
+    const ground = new THREE.Mesh(
+      new THREE.BoxGeometry(140, 100, 1),
+      new THREE.MeshStandardMaterial({ color: 0x54705c, roughness: 0.94 }),
+    );
+    ground.position.z = -0.5;
+    fallback.add(ground);
+    const building = new THREE.Mesh(
+      new THREE.BoxGeometry(100, 62, 24),
+      new THREE.MeshStandardMaterial({ color: 0xc8d8dc, metalness: 0.25, roughness: 0.5 }),
+    );
+    building.position.z = 12;
+    fallback.add(building);
+    this.installTsmcModel(fallback);
+  }
+
   private async loadTsmcModel(): Promise<void> {
+    if (!OPTIONAL_ASSETS.tsmcModel) {
+      if (this.disposed) return;
+      this.tsmcModelFailed = true;
+      this.installTsmcFallback();
+      return;
+    }
     try {
       const modelUrl = new URL(`${import.meta.env.BASE_URL}models/tsmc/tsmc-hsinchu-hq.glb`, window.location.href).href;
       const gltf = await new GLTFLoader().loadAsync(modelUrl);
@@ -894,20 +918,7 @@ export class OrbitalScene {
     } catch {
       if (this.disposed) return;
       this.tsmcModelFailed = true;
-      const fallback = new THREE.Group();
-      const ground = new THREE.Mesh(
-        new THREE.BoxGeometry(140, 100, 1),
-        new THREE.MeshStandardMaterial({ color: 0x54705c, roughness: 0.94 }),
-      );
-      ground.position.z = -0.5;
-      fallback.add(ground);
-      const building = new THREE.Mesh(
-        new THREE.BoxGeometry(100, 62, 24),
-        new THREE.MeshStandardMaterial({ color: 0xc8d8dc, metalness: 0.25, roughness: 0.5 }),
-      );
-      building.position.z = 12;
-      fallback.add(building);
-      this.installTsmcModel(fallback);
+      this.installTsmcFallback();
     }
   }
 

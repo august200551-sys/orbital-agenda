@@ -84,6 +84,7 @@ npx tsc -p tsconfig.app.json --noUnusedLocals --noUnusedParameters --pretty fals
 - 桌面与移动银河、海陆遮罩也必须按 `(pointer: coarse)` 分支选择。
 - `geopolitical-countries-10m.bin` 中每个填色顶点为 3 个 Float32，即 12 字节；`fillOffset + fillVertices * 12` 不得超过文件长度。不要直接手工编辑二进制。
 - 台湾独立填色应有 606 个三角形；基础验证会检查它。
+- 权利受限素材由 `vite.config.ts` 在构建时检测，并通过 `src/game/optional-assets.ts` 暴露可用性。缺失时使用已有模型或图标回退，不要重新引入启动 404。
 
 ## 素材与许可红线
 

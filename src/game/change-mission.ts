@@ -1,3 +1,4 @@
+import { OPTIONAL_ASSETS } from "./optional-assets";
 import type { ChangeMissionEventId } from "./types";
 
 export interface ChangeMissionEventDef {
@@ -7,7 +8,7 @@ export interface ChangeMissionEventDef {
   reference: string;
   referenceLabel: string;
   url: string;
-  image: string;
+  image?: string;
   imageAlt: string;
   quarter: string;
   accessed?: string;
@@ -23,7 +24,7 @@ export const CHANGE_MISSION_EVENTS: Record<ChangeMissionEventId, ChangeMissionEv
     referenceLabel: "参考文献 · Harvard",
     reference: "China National Space Administration (CNSA) (2013) ‘质量最高的全月球影像图和月球标准基础地图’ [The highest-quality global lunar image and standard lunar base map]. Available at: ",
     url: "https://www.cnsa.gov.cn/n6758824/n6759009/n6759040/n6759053/n6759179/c6780438/content.html",
-    image: "/images/change1-global-map.png",
+    image: OPTIONAL_ASSETS.change1Map ? "/images/change1-global-map.png" : undefined,
     imageAlt: "中国首次月球探测工程全月球影像图",
     quarter: "2013 · Q3",
     accessed: "(Accessed: 20 November 2026).",
@@ -35,7 +36,7 @@ export const CHANGE_MISSION_EVENTS: Record<ChangeMissionEventId, ChangeMissionEv
     referenceLabel: "参考文献 · Harvard",
     reference: "China National Space Administration (CNSA) (2012) ‘嫦娥二号7米分辨率全月球影像图发布 探月工程又取得一项重大科研成果’ [Release of Chang'e-2's 7-metre-resolution global lunar image]. Available at: ",
     url: "https://www.cnsa.gov.cn/n6758823/n6758838/c6771305/content.html",
-    image: "/images/change2-7m-map.png",
+    image: OPTIONAL_ASSETS.change2Map ? "/images/change2-7m-map.png" : undefined,
     imageAlt: "嫦娥二号全月球摩尔威德投影图",
     quarter: "2013 · Q4",
     accessed: "(Accessed: 20 November 2026).",
@@ -47,7 +48,7 @@ export const CHANGE_MISSION_EVENTS: Record<ChangeMissionEventId, ChangeMissionEv
     referenceLabel: "图片出处",
     reference: "Figure 5 in 6. GLD100: The Entire Data Set and Full-Resolution Subsets. ",
     url: "https://doi.org/10.1029/2011JE003926",
-    image: "/images/gld100-full-dataset.png",
+    image: OPTIONAL_ASSETS.gld100FullDataset ? "/images/gld100-full-dataset.png" : undefined,
     imageAlt: "GLD100 全月数据集与高程分析图",
     quarter: "2013 · Q4",
   },

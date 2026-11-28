@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CHIP_DEALS, QUANTUM_COMPUTERS, SECOND_EVENTS, SECOND_PROJECTS, SECOND_SECTIONS } from "@/game/second-term";
+import { OPTIONAL_ASSETS } from "@/game/optional-assets";
 import type { ActionResult, GameController, GameSnapshot, SecondProjectId } from "@/game/types";
 
 const ICONS: Record<SecondProjectId, LucideIcon> = { ai: BrainCircuit, ocean: Waves, welfare: Landmark, spacex: Rocket };
@@ -118,7 +119,7 @@ export function TsmcModal({ state, controller, onResult }: { state: GameSnapshot
   const nvidiaEra = state.second.year >= 2027;
   return <div className="modal-backdrop" onClick={() => controller.setTsmcOpen(false)}><section className="tsmc-modal" role="dialog" aria-modal="true" aria-labelledby="tsmc-title" onClick={(event) => event.stopPropagation()}>
     <button className="modal-close icon-button" onClick={() => controller.setTsmcOpen(false)} aria-label="关闭台积电"><X size={18} /></button>
-    <div className="tsmc-photo"><img src={imageUrl(nvidiaEra ? "nvidia.png" : "jensen-huang.png")} alt={nvidiaEra ? "NVIDIA" : "黄仁勋"} /><span>{nvidiaEra ? "NVIDIA · 2027 年后" : "英伟达和黄仁勋"}</span></div>
+    <div className="tsmc-photo">{OPTIONAL_ASSETS.tsmcPhotos ? <img src={imageUrl(nvidiaEra ? "nvidia.png" : "jensen-huang.png")} alt={nvidiaEra ? "NVIDIA" : "黄仁勋"} /> : <Factory size={52} />}<span>{nvidiaEra ? "NVIDIA · 2027 年后" : "英伟达和黄仁勋"}</span></div>
     <div className="tsmc-content"><span className="modal-eyebrow">台湾功能结构 / {state.second.year}</span><h2 id="tsmc-title">台积电</h2><p>{nvidiaEra ? "高层变动与两党争议改变了供应格局，原人物展示已替换为 NVIDIA。" : "英伟达和黄仁勋。此处可查看年度先进制程芯片采购或预订选项。"}</p><ChipPurchase state={state} controller={controller} onResult={onResult} /></div>
   </section></div>;
 }
@@ -126,8 +127,9 @@ export function TsmcModal({ state, controller, onResult }: { state: GameSnapshot
 export function SecondEventModal({ state, controller }: { state: GameSnapshot; controller: GameController }) {
   const event = SECOND_EVENTS[state.second.pendingEvents[0] ?? ""];
   if (!event) return null;
-  return <div className="modal-backdrop event-backdrop"><section className={`event-modal second-event-modal ${event.image ? "with-photo" : ""}`} role="dialog" aria-modal="true" aria-labelledby="second-event-title">
-    <div className="event-visual">{event.image ? <img src={imageUrl(event.image === "jensen" ? "jensen-huang.png" : "nvidia.png")} alt={event.image === "jensen" ? "黄仁勋" : "NVIDIA"} /> : <div className="event-symbol"><Atom /></div>}<span>{event.kicker}</span><small>确认后继续推演</small></div>
+  const showPhoto = !!event.image && OPTIONAL_ASSETS.tsmcPhotos;
+  return <div className="modal-backdrop event-backdrop"><section className={`event-modal second-event-modal ${showPhoto ? "with-photo" : ""}`} role="dialog" aria-modal="true" aria-labelledby="second-event-title">
+    <div className="event-visual">{showPhoto ? <img src={imageUrl(event.image === "jensen" ? "jensen-huang.png" : "nvidia.png")} alt={event.image === "jensen" ? "黄仁勋" : "NVIDIA"} /> : <div className="event-symbol"><Atom /></div>}<span>{event.kicker}</span><small>确认后继续推演</small></div>
     <div className="event-content"><span className="modal-eyebrow">第二任期大事件 / {state.second.year}</span><h2 id="second-event-title">{event.title}</h2><p>{event.body}</p><div className="event-choices">{event.choices.map((choice, index) => <button key={choice.id} onClick={() => controller.resolveSecondEvent(choice.id)}><i>{String(index + 1).padStart(2, "0")}</i><span><strong>{choice.label}</strong><small>{choice.detail}</small></span><ChevronRight size={17} /></button>)}</div></div>
   </section></div>;
 }
