@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/generate-sw.mjs",
     "check": "tsc -b",
+    "test": "vitest run",
     "preview": "vite preview",
     "verify": "node scripts/verify-game.mjs",
     "verify:extended": "node scripts/verify-mobile-second-term.mjs",
+    "verify:all": "npm run check && npm run test && npm run build && npm run verify",
     "mobile:sync": "npm run build && cap sync",
     "mobile:android": "npm run mobile:sync && cap open android",
     "mobile:ios": "npm run mobile:sync && cap open ios"

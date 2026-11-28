@@ -6,6 +6,16 @@
 
 原创代码及项目原创文档采用 [MIT License](LICENSE)。第三方数据和素材仍遵循原有许可，具体来源见 [CREDITS](CREDITS.md)。权利未确认的图片与台积电模型没有包含在公开仓库中，缺失文件及恢复说明见 [ASSET-NOTICE](ASSET-NOTICE.md)；这些文件并未被重新声明为 MIT。
 
+## 给开发者与 AI 协作者
+
+- [AGENTS](AGENTS.md)：AI 修改规则、当前版本不变量、测试和素材红线。
+- [架构与修改地图](docs/ARCHITECTURE.md)：入口、数据流、目录职责、存档、渲染和常见修改位置。
+- [贡献指南](CONTRIBUTING.md)：Fork、分支、验证、提交和 PR 流程。
+- [GitHub Copilot instructions](.github/copilot-instructions.md)：Copilot 专用约束。
+- [CI 工作流](.github/workflows/ci.yml)：自动执行类型检查、单元测试、生产构建和基础浏览器验证。
+
+使用 Node.js 22 和 `npm ci`。一键基础检查：`npm run verify:all`；移动触屏与第二任期完整检查：`npm run verify:extended`。
+
 ## 目标与规则
 
 - 开局必须选择集团；其余三个集团由 AI 推演，玩家每次成功拨款后，AI 同步尝试一次合法项目行动并自动处理事件。
