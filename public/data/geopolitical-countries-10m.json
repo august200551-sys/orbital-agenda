@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "Natural Earth 10m Admin 0 Countries",
+  "coordinateSystem": "unit-sphere-xyz-float32",
+  "blocs": {
+    "china": {
+      "countries": [
+        "China",
+        "Taiwan"
+      ],
+      "sourceVertices": 14679,
+      "fillOffset": 0,
+      "fillVertices": 100848,
+      "triangles": 33616
+    },
+    "russia": {
+      "countries": [
+        "Russia"
+      ],
+      "sourceVertices": 36756,
+      "fillOffset": 1210176,
+      "fillVertices": 319413,
+      "triangles": 106471
+    },
+    "usa": {
+      "countries": [
+        "United States of America"
+      ],
+      "sourceVertices": 35981,
+      "fillOffset": 5043132,
+      "fillVertices": 314670,
+      "triangles": 104890
+    },
+    "eu": {
+      "countries": [
+        "Austria",
+        "Belgium",
+        "Bulgaria",
+        "Croatia",
+        "Cyprus",
+        "Czechia",
+        "Denmark",
+        "Estonia",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hungary",
+        "Ireland",
+        "Italy",
+        "Latvia",
+        "Lithuania",
+        "Luxembourg",
+        "Malta",
+        "Netherlands",
+        "Poland",
+        "Portugal",
+        "Romania",
+        "Slovakia",
+        "Slovenia",
+        "Spain",
+        "Sweden",
+        "United Kingdom"
+      ],
+      "sourceVertices": 54844,
+      "fillOffset": 8819172,
+      "fillVertices": 185073,
+      "triangles": 61691
+    }
+  },
+  "taiwan": {
+    "fillOffset": 11040048,
+    "fillVertices": 1818,
+    "triangles": 606
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "05-V5-0006",
+  "name": "火箭",
+  "mode": "solar-accepted",
+  "revision": "327aac6f0f6fbb58b23e567d27f2795d3718cce8db4f256445a0a4ef8af2fc6f",
+  "version": "compact-v2+orientation-v1",
+  "sourceSha256": "d5cda727d1055fdb1d951bd937dc342f48031aefe6df0b6ae092c33d4c4fecdc",
+  "sourceModule": null,
+  "sourceBytes": 1768103,
+  "bytes": 184249,
+  "entryBytes": 7914,
+  "defaultState": "default",
+  "states": [
+    "default"
+  ],
+  "stateBytes": {
+    "default": 173850
+  },
+  "verticesBefore": 41580,
+  "verticesAfter": 7355,
+  "indexedGeometries": 10,
+  "geometryBytesBefore": 1216416,
+  "geometryBytesAfter": 382576,
+  "textureBytesBefore": 92224,
+  "textureBytesAfter": 30354,
+  "exactTextures": 0,
+  "textureEncodings": [
+    {
+      "id": "19d81320aabf0a6d9fb665ae686764711c2b90d0f6992e239eba497712246027",
+      "policy": "v2-bounded-1",
+      "sourceSha256": "88c363896291045a32ac3457093ae3706f789572171455bb674362e50e6df4b4",
+      "sourceBytes": 70116,
+      "uses": [
+        "roughnessMap"
+      ],
+      "width": 512,
+      "height": 512,
+      "encoding": "webp-bounded-numeric",
+      "pixelsExact": false,
+      "alphaExact": true,
+      "maxChannelError": 2,
+      "rgbRMSE": 1.071772813796997,
+      "bytes": 30236,
+      "mime": "image/webp",
+      "outputSha256": "a4db0b56ea99d137962e3cf791f1939a6ed34db6a8669e46b9e00b574f76bbef"
+    },
+    {
+      "id": "281f4f504bb6daa386e07f4df7b9ac32037f41ce43cd631759208a1315bfc3ab",
+      "policy": "v2-bounded-1",
+      "sourceSha256": "42a065af2e88e637ea4a137347c5f862981506e64ea470ae0b5eadf1503c75e3",
+      "sourceBytes": 22108,
+      "uses": [
+        "normalMap"
+      ],
+      "width": 512,
+      "height": 512,
+      "encoding": "webp-bounded-numeric",
+      "pixelsExact": false,
+      "alphaExact": true,
+      "maxChannelError": 2,
+      "rgbRMSE": 0.14593647420406342,
+      "normalMeanDegrees": 0.017885321151197786,
+      "normalP99Degrees": 0.9,
+      "normalMaxDegrees": 1.2710317373275757,
+      "bytes": 118,
+      "mime": "image/webp",
+      "outputSha256": "8109873dbdc0a662a31dd88cbff2e890f8070e1976eb9a2383d037873258ca8f"
+    }
+  ],
+  "qualification": "accepted",
+  "geometryReconstructionExact": true,
+  "allStatesPreserved": true,
+  "allMaterialsPreserved": true,
+  "files": {
+    "README.md": {
+      "bytes": 3469,
+      "sha256": "b7ebc25b93320f8086e4c1032f4b67ff48dcddb664d84807136005a515443700"
+    },
+    "THREE-LICENSE.txt": {
+      "bytes": 1081,
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+    },
+    "asset.mjs": {
+      "bytes": 7914,
+      "sha256": "bd3287d83fdcad8bd86332d3bb68398ceb5dd705ae408fddfe368eee6ae6c41d"
+    },
+    "data.json.gz": {
+      "bytes": 3773,
+      "sha256": "917682a58c2122cfa84b3402ddc59df883f29adacbd975272087f8efe0fb8bc0"
+    },
+    "loader.mjs": {
+      "bytes": 3198,
+      "sha256": "c4394edfa2f78b47f55304d7126f1e16fd13667107fa2475cfd08c1b300fc42d"
+    },
+    "pack-1.bin.gz": {
+      "bytes": 159046,
+      "sha256": "8365699ce909b967f705a46705876b9dfe53f1ed182ff7f6aed9e31655aff572"
+    },
+    "orientation.json": {
+      "bytes": 971,
+      "sha256": "3dbcc80c768f39d0027a76f121c2c4ce1c9211ae5018bfb739cee0268ef0ca39"
+    },
+    "orientation.mjs": {
+      "bytes": 865,
+      "sha256": "6c269e855dc8f3a9c11d3c31b0fcf0fe218e5719f65bbf796514262f3ca0371b"
+    }
+  },
+  "relativeDirectory": "05-V5-0006/compact-v2-d5cda727d105",
+  "elapsedSeconds": 0.28,
+  "payloadBytes": 176546,
+  "orientationRevision": "2026-10-13",
+  "orientationStatus": "unknown",
+  "predecessor": {
+    "batch": "2026-10-12",
+    "zipSha256": "854be79148c08d86710479bac9d2ab1abb63c7a1bff74529402ecf95e5032094",
+    "receiptSha256": "b6b8a7a2d2bc7814322ea4b69742cf0c13d35cca64ebbe03fc825b68a917ec9d"
+  },
+  "publicDistributionCleanup": {
+    "version": "public-package-privacy-20261026-v1",
+    "internalPathsOmitted": true,
+    "rightsNoticesPreserved": true,
+    "originalBuildMetricsRetained": true
+  }
+}

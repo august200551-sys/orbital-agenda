@@ -1,0 +1,42 @@
+{
+  "product": "NOAA SWPC OVATION 30-90 minute aurora forecast",
+  "sourceUrl": "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json",
+  "productUrl": "https://www.spaceweather.gov/products/aurora-30-minute-forecast",
+  "observationTimeUtc": "2026-11-27T00:32:00Z",
+  "forecastTimeUtc": "2026-11-27T01:59:00Z",
+  "dataKind": "forecast-not-direct-observation",
+  "sourceDataFormat": "[Longitude, Latitude, Aurora]",
+  "probabilityUnit": "percent",
+  "grid": {
+    "width": 360,
+    "height": 181,
+    "longitudeDegreesEast": [
+      0,
+      359
+    ],
+    "latitudeDegrees": [
+      -90,
+      90
+    ],
+    "spacingDegrees": 1,
+    "pointCount": 65160,
+    "textureMapping": "x=(90-latitude)*360+longitude; PNG top row is 90N; shader uses node-centered bilinear UV with longitude wrapping",
+    "textureEncoding": "8-bit round(clamp(probabilityPercent/100)*255)"
+  },
+  "statistics": {
+    "north": {
+      "gridPointCount": 32760,
+      "nonzeroGridPointCount": 8578,
+      "peakProbabilityPercent": 26,
+      "peakLongitudeDegreesEast": 310,
+      "peakLatitudeDegrees": 63
+    },
+    "south": {
+      "gridPointCount": 32400,
+      "nonzeroGridPointCount": 13255,
+      "peakProbabilityPercent": 20,
+      "peakLongitudeDegreesEast": 0,
+      "peakLatitudeDegrees": -77
+    }
+  }
+}

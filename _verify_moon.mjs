@@ -1,0 +1,24 @@
+import { chromium } from "playwright";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--enable-unsafe-swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+page.on("pageerror", (error) => errors.push(error.message));
+await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForFunction(() => window.__GAME_READY__ === true, null, { timeout: 60000 });
+await page.getByRole("button", { name: /开始新一届任期/ }).click();
+await page.getByRole("button", { name: /^中国 CHINA/ }).click();
+await page.getByRole("button", { name: "聚焦月球" }).evaluate((element) => element.click());
+await page.waitForTimeout(5000);
+const diagnostics = await page.evaluate(() => {
+  const performance = window.__gameDebug?.()?.performance;
+  const state = window.__gameDebug?.()?.state;
+  const canvas = document.querySelector("canvas");
+  return { selectedZone: state?.selectedZone, quality: performance?.quality, canvas: canvas ? { width: canvas.width, height: canvas.height } : null, cameraPosition: performance?.cameraPosition, cameraAzimuth: performance?.cameraAzimuth, moonPosition: performance?.moonPosition, lunarDistance: performance?.lunarDistance, earthDistance: performance?.earthDistance, fps: performance?.fps };
+});
+await page.screenshot({ path: path.join(root, "_moon-occlusion.png") });
+console.log(JSON.stringify({ diagnostics, errors }, null, 2));
+await browser.close();
