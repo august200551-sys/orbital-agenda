@@ -17,6 +17,9 @@ export const initialSecondTermState = (): SecondTermState => ({
   taiwanFocused: false,
   taiwanPanel: null,
   tsmcOpen: false,
+  chinaBlueprint: [],
+  blueprintOverlay: false,
+  focusedSite: null,
 });
 
 export const SECOND_PROJECTS: { id: SecondProjectId; code: string; name: string; description: string }[] = [

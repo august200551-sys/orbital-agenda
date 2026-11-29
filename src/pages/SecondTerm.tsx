@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ChoiceEffectsPills, ProgressRing } from "@/components/TelemetryViz";
+import { BlueprintProjectLinks } from "@/components/ChinaBlueprintPanel";
 import { CHIP_DEALS, QUANTUM_COMPUTERS, SECOND_EVENTS, SECOND_PROJECTS, SECOND_SECTIONS } from "@/game/second-term";
 import { OPTIONAL_ASSETS } from "@/game/optional-assets";
 import type { ActionResult, GameController, GameSnapshot, SecondProjectId } from "@/game/types";
@@ -241,7 +242,17 @@ function AiDetail({ state, controller, onResult }: { state: GameSnapshot; contro
   );
 }
 
-export function SecondProjectDetail({ state, controller, onResult }: { state: GameSnapshot; controller: GameController; onResult: (result: ActionResult) => void }) {
+export function SecondProjectDetail({
+  state,
+  controller,
+  onResult,
+  onOpenBlueprint,
+}: {
+  state: GameSnapshot;
+  controller: GameController;
+  onResult: (result: ActionResult) => void;
+  onOpenBlueprint?: () => void;
+}) {
   const project = SECOND_PROJECTS.find((item) => item.id === state.selectedSecondProject) ?? SECOND_PROJECTS[0];
   const Icon = ICONS[project.id];
   const [section, setSection] = useState(0);
@@ -257,7 +268,10 @@ export function SecondProjectDetail({ state, controller, onResult }: { state: Ga
       <h2>{project.name}</h2>
       <p className="detail-description">{project.description}</p>
       {project.id === "ai" ? (
-        <AiDetail state={state} controller={controller} onResult={onResult} />
+        <>
+          <AiDetail state={state} controller={controller} onResult={onResult} />
+          <BlueprintProjectLinks state={state} projectId="ai" controller={controller} onOpenBlueprint={onOpenBlueprint} />
+        </>
       ) : (
         <>
           <div className="facility-tabs">
@@ -283,6 +297,7 @@ export function SecondProjectDetail({ state, controller, onResult }: { state: Ga
             <p>{sections[activeSection].description}</p>
             <small><Sparkles size={11} />功能结构已纳入第二任期 UI · 不消耗行政力</small>
           </div>
+          <BlueprintProjectLinks state={state} projectId={project.id} controller={controller} onOpenBlueprint={onOpenBlueprint} />
         </>
       )}
     </aside>

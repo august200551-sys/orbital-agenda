@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { BLOC_MAP, BLOCS, PROJECT_MAP } from "./data";
+import { CHINA_BLUEPRINT_ARCS, CHINA_BLUEPRINT_MAP, CHINA_BLUEPRINT_SITES, CHINA_MACRO_ZONES } from "./china-blueprint";
 import starCatalog from "./star-catalog.json";
 import { totalStages } from "./simulation";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./earth-system";
 import { setSolarDirectionEcliptic, solarDeclination, solarEclipticLongitude } from "./solar";
 import { OPTIONAL_ASSETS } from "./optional-assets";
-import type { BlocId, GameSnapshot, Zone } from "./types";
+import type { BlocId, ChinaBlueprintId, GameSnapshot, Zone } from "./types";
 
 const ZONE_POSITIONS: Record<Zone, THREE.Vector3> = {
   earth: new THREE.Vector3(-3.2, 0, 0),
@@ -236,6 +237,19 @@ export class OrbitalScene {
   private taiwanImageHeight = 0;
   private taiwanEnabled = false;
   private lastTaiwanFocused = false;
+  private chinaBlueprintGroup = new THREE.Group();
+  private chinaBlueprintVisible = false;
+  private lastFocusedBlueprintSite: ChinaBlueprintId | null = null;
+  private chinaBlueprintLabels: { label: CSS2DObject; localNormal: THREE.Vector3; id?: ChinaBlueprintId }[] = [];
+  private chinaBlueprintBeacons = new Map<ChinaBlueprintId, {
+    ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+    core: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+    baseScale: number;
+    deployed: boolean;
+    focused: boolean;
+  }>();
+  private blueprintWorldNormal = new THREE.Vector3();
+  private blueprintWorldPos = new THREE.Vector3();
   private tsmcAnchor = new THREE.Group();
   private tsmcSurfaceNormal = new THREE.Vector3();
   private tsmcSurfacePoint = new THREE.Vector3();
@@ -339,6 +353,7 @@ export class OrbitalScene {
     private onTaiwanSelect: () => void,
     private onTsmcSelect: () => void,
     private onLunarMappingProgress: (progress: number) => void,
+    private onBlueprintSiteSelect?: (siteId: ChinaBlueprintId) => void,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -667,6 +682,8 @@ export class OrbitalScene {
     earthLabel.position.set(0, 2.95, 0); this.earth.add(earthLabel);
     this.createTsmcFactory();
     globe.add(this.tsmcAnchor);
+    this.createChinaBlueprintOverlay();
+    globe.add(this.chinaBlueprintGroup);
 
     const moonTexture = createMoonTexture();
     const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.82, 64, 48), new THREE.MeshStandardMaterial({ color: 0xb8bcc0, map: moonTexture, bumpMap: moonTexture, bumpScale: 0.055, roughness: 0.96, metalness: 0 }));
@@ -857,6 +874,131 @@ export class OrbitalScene {
     this.scene.add(label);
   }
 
+  private createChinaBlueprintOverlay(): void {
+    const group = this.chinaBlueprintGroup;
+    group.name = "china-strategic-blueprint-overlay";
+    group.visible = false;
+    const surfaceRadius = 2.365;
+
+    // 1. Geodesic curves: East-West Agriculture/Tech red divide, purple regional lines, blue/green arrows, Bohai-Beibu marine link
+    for (const arc of CHINA_BLUEPRINT_ARCS) {
+      const controlPts = arc.points.map(([lon, lat]) => this.geoPoint(lon, lat, surfaceRadius));
+      const curve = new THREE.CatmullRomCurve3(controlPts, false, "centripetal", 0.5);
+      const samples = Math.max(24, arc.points.length * 10);
+      const huggedPts: THREE.Vector3[] = [];
+      for (let i = 0; i <= samples; i++) {
+        const pt = curve.getPoint(i / samples);
+        const dir = pt.clone().normalize();
+        const lift = arc.kind === "arrow" ? 0.012 * Math.sin((i / samples) * Math.PI) : 0;
+        huggedPts.push(dir.multiplyScalar(surfaceRadius + lift));
+      }
+      const huggedCurve = new THREE.CatmullRomCurve3(huggedPts);
+      const tubeRadius = arc.kind === "macro_divide" ? 0.0095 : arc.kind === "arrow" ? 0.0068 : arc.kind === "marine_link" ? 0.0052 : 0.0055;
+      const tubeOpacity = arc.kind === "macro_divide" ? 0.92 : arc.kind === "arrow" ? 0.88 : arc.kind === "marine_link" ? 0.78 : 0.68;
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(huggedCurve, samples, tubeRadius, 6, false),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(arc.color),
+          transparent: true,
+          opacity: tubeOpacity,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      tube.renderOrder = 6;
+      group.add(tube);
+
+      if (arc.kind === "arrow" && huggedPts.length >= 2) {
+        const tip = huggedPts[huggedPts.length - 1];
+        const prev = huggedPts[huggedPts.length - 2];
+        const dir = tip.clone().sub(prev).normalize();
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.024, 0.068, 10),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(arc.color),
+            transparent: true,
+            opacity: 0.96,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        );
+        cone.position.copy(tip);
+        cone.quaternion.setFromUnitVectors(WORLD_UP, dir);
+        cone.renderOrder = 7;
+        group.add(cone);
+      }
+    }
+
+    // 2. Macro Zone floating tags: "1 · 农业" (West) and "2 · 科技" (East)
+    for (const macro of CHINA_MACRO_ZONES) {
+      const pos = this.geoPoint(macro.coords[0], macro.coords[1], surfaceRadius + 0.03);
+      const normal = this.geoNormal(macro.coords[0], macro.coords[1]);
+      const el = document.createElement("div");
+      el.className = `blueprint-macro-tag macro-${macro.id}`;
+      el.style.setProperty("--macro-color", macro.color);
+      el.innerHTML = `<b>${macro.index}</b><span>${macro.shortName.slice(4)}</span>`;
+      const label = new CSS2DObject(el);
+      label.position.copy(pos);
+      label.visible = false;
+      group.add(label);
+      this.chinaBlueprintLabels.push({ label, localNormal: normal });
+    }
+
+    // 3. 8 Strategic Sites (4 Land + 4 Marine) with surface beacons, animated pulse rings & clickable pins
+    for (const site of CHINA_BLUEPRINT_SITES) {
+      const pos = this.geoPoint(site.coords[0], site.coords[1], surfaceRadius + 0.004);
+      const normal = this.geoNormal(site.coords[0], site.coords[1]);
+      const color = new THREE.Color(site.color);
+
+      const anchor = new THREE.Group();
+      anchor.position.copy(pos);
+      anchor.quaternion.setFromUnitVectors(WORLD_UP, normal);
+
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 14, 12),
+        new THREE.MeshBasicMaterial({ color, toneMapped: false }),
+      );
+      core.position.y = 0.012;
+      core.renderOrder = 8;
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.032, 0.048, 24),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.85,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.006;
+      ring.renderOrder = 7;
+
+      anchor.add(core, ring);
+      group.add(anchor);
+
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `blueprint-pin domain-${site.domain}`;
+      el.style.setProperty("--pin-color", site.color);
+      el.innerHTML = `<i class="pin-dot"></i><span>${site.shortName}</span>`;
+      el.setAttribute("aria-label", `聚焦${site.name}`);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.onBlueprintSiteSelect?.(site.id);
+      });
+      const label = new CSS2DObject(el);
+      label.position.set(0, 0.055, 0);
+      label.visible = false;
+      anchor.add(label);
+
+      this.chinaBlueprintLabels.push({ label, localNormal: normal, id: site.id });
+      this.chinaBlueprintBeacons.set(site.id, { ring, core, baseScale: 1, deployed: false, focused: false });
+    }
+  }
+
   private installTsmcModel(model: THREE.Group): void {
     // The supplied GLB uses Z-up coordinates. Rotate it into the anchor's Y-up
     // surface frame, center its footprint, then place its lowest ground vertex at Y=0.
@@ -943,6 +1085,7 @@ export class OrbitalScene {
       if (this.taiwanOverlay.name === "taiwan-vector-fill") setGeographicRadius(this.taiwanOverlay, 2.3528, detailed);
       else this.taiwanOverlay.scale.set(1, detailed ? EARTH_GEODESY.polarRatio : 1, 1);
     }
+    this.chinaBlueprintGroup.scale.set(1, detailed ? EARTH_GEODESY.polarRatio : 1, 1);
   }
 
   private ensureDetailedEarthTextures(): void {
@@ -1086,6 +1229,27 @@ export class OrbitalScene {
     } catch {
       // The original ID mask remains an all-or-nothing fallback.
       this.countryVectorFailed = true;
+    }
+  }
+
+  private updateChinaBlueprintOverlay(): void {
+    if (!this.chinaBlueprintVisible || !this.globe) {
+      for (const entry of this.chinaBlueprintLabels) entry.label.visible = false;
+      return;
+    }
+    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 3.4);
+    for (const beacon of this.chinaBlueprintBeacons.values()) {
+      const scale = (beacon.focused ? 1.55 : beacon.deployed ? 1.25 : 1) * (0.9 + pulse * 0.35);
+      beacon.ring.scale.setScalar(scale);
+      beacon.ring.material.opacity = beacon.focused ? 0.95 : beacon.deployed ? 0.78 : 0.48 + pulse * 0.25;
+      beacon.core.scale.setScalar(beacon.focused ? 1.45 : beacon.deployed ? 1.2 : 1);
+    }
+    for (const entry of this.chinaBlueprintLabels) {
+      this.blueprintWorldNormal.copy(entry.localNormal).applyQuaternion(this.globe.quaternion).normalize();
+      this.blueprintWorldPos.copy(ZONE_POSITIONS.earth).addScaledVector(this.blueprintWorldNormal, 2.365);
+      const toCamera = this.temp.copy(this.camera.position).sub(this.blueprintWorldPos).normalize();
+      // Hide pins rotating onto the far side of Earth so they never bleed through.
+      entry.label.visible = this.blueprintWorldNormal.dot(toCamera) > 0.14;
     }
   }
 
@@ -1345,12 +1509,28 @@ export class OrbitalScene {
     }
     this.taiwanEnabled = state.term !== 1 && state.controlledBloc === "china" && state.phase !== "title";
     const taiwanFocused = this.taiwanEnabled && state.second.taiwanFocused;
+    const blueprintVisible = state.controlledBloc === "china" && state.phase !== "title" && !state.blocSelectionRequired && state.second.blueprintOverlay;
+    this.chinaBlueprintVisible = blueprintVisible;
+    this.chinaBlueprintGroup.visible = blueprintVisible;
+    const focusedSite = blueprintVisible ? state.second.focusedSite : null;
+    for (const [siteId, beacon] of this.chinaBlueprintBeacons.entries()) {
+      beacon.deployed = state.second.chinaBlueprint.includes(siteId);
+      beacon.focused = focusedSite === siteId;
+    }
+    for (const entry of this.chinaBlueprintLabels) {
+      if (!entry.id) continue;
+      entry.label.element.classList.toggle("is-deployed", state.second.chinaBlueprint.includes(entry.id));
+      entry.label.element.classList.toggle("is-focused", focusedSite === entry.id);
+    }
     const stages = totalStages(state);
     if (this.lastStages && stages > this.lastStages) this.pulse(PROJECT_MAP[state.selectedProject].zone);
     this.lastStages = stages;
     if (state.blocSelectionRequired && !this.lastSelectionRequired && state.phase === "playing") this.focus("earth");
     this.lastSelectionRequired = state.blocSelectionRequired;
-    if (taiwanFocused && !this.lastTaiwanFocused) {
+    if (focusedSite && focusedSite !== this.lastFocusedBlueprintSite) {
+      const site = CHINA_BLUEPRINT_MAP[focusedSite];
+      if (site) this.focusSurface(site.coords[0], site.coords[1], site.focusDistance);
+    } else if (taiwanFocused && !this.lastTaiwanFocused) {
       this.focusSurface(121, 23.7, 5.55);
     } else if (!taiwanFocused && this.lastTaiwanFocused && state.selectedZone === "earth" && state.viewedBloc) {
       this.focusBloc(state.viewedBloc);
@@ -1361,6 +1541,7 @@ export class OrbitalScene {
     } else if (state.selectedZone === "earth" && state.viewedBloc && state.viewedBloc !== this.lastBloc) {
       this.focusBloc(state.viewedBloc);
     }
+    this.lastFocusedBlueprintSite = focusedSite;
     this.lastTaiwanFocused = taiwanFocused;
     this.lastBloc = state.viewedBloc;
     const showBlocs = state.phase !== "title" && state.selectedZone === "earth";
@@ -1552,6 +1733,7 @@ export class OrbitalScene {
     this.updateEarthMoonMotion();
     if (this.globe) this.globe.material.uniforms.uTime.value = this.elapsed;
     this.updateCountryVectors(earthDistance);
+    this.updateChinaBlueprintOverlay();
     this.satelliteAnchors.forEach((anchor, i) => {
       const angle = this.elapsed * (0.18 + i * 0.035) + i * Math.PI * 0.67;
       const radius = 3.15 + i * 0.34;

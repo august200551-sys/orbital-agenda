@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowRight, BarChart3, BrainCircuit, Check, ChevronRight, CircleHelp, Coins, FastForward,
+  ArrowRight, BarChart3, BrainCircuit, Check, ChevronRight, CircleHelp, Coins, Compass, FastForward,
   FlaskConical, Globe2, Handshake, Heart, Landmark, LockKeyhole, Moon, Orbit,
   Pause, Play, Rocket, RotateCcw, Scale, Sparkles, Volume2, VolumeX, Waves, X,
 } from "lucide-react";
 import { startGame, stopGame } from "@/game/boot";
+import { ChinaBlueprintDrawer } from "@/components/ChinaBlueprintPanel";
 import {
   ChoiceEffectsPills,
   FiscalBreakdownBar,
@@ -726,6 +727,7 @@ function GameInterface({ controller }: { controller: GameController }) {
   const [policyOpen, setPolicyOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [blueprintOpen, setBlueprintOpen] = useState(false);
   const [blocPanelOpen, setBlocPanelOpen] = useState(false);
   const [muted, setMuted] = useState(controller.isMuted());
   const [toast, setToast] = useState("");
@@ -737,11 +739,23 @@ function GameInterface({ controller }: { controller: GameController }) {
     if (state.phase === "title" || state.blocSelectionRequired) {
       setHistory([]);
       setTelemetryOpen(false);
+      setBlueprintOpen(false);
       return;
     }
     const point = buildTelemetryPoint(state);
     setHistory((prev) => appendTelemetryHistory(prev, point));
   }, [state.phase, state.blocSelectionRequired, state.term, state.turn, state.second.settlements, state.treasury, state.research, state.approval, state.debt, state.cooperation]);
+
+  useEffect(() => {
+    if (state.second.focusedSite && state.controlledBloc === "china") {
+      setBlueprintOpen(true);
+      setBlocPanelOpen(false);
+    }
+  }, [state.second.focusedSite, state.controlledBloc]);
+
+  useEffect(() => {
+    if (state.controlledBloc !== "china") setBlueprintOpen(false);
+  }, [state.controlledBloc]);
 
   useEffect(() => { setHistory([]); }, [state.term, state.controlledBloc]);
 
@@ -859,6 +873,25 @@ function GameInterface({ controller }: { controller: GameController }) {
         </div>
 
         <div className="top-actions">
+          {state.controlledBloc === "china" && (
+            <button
+              className={`icon-button blueprint-toggle-btn ${blueprintOpen || state.second.blueprintOverlay ? "is-active" : ""}`}
+              onClick={() => {
+                const next = !blueprintOpen;
+                setBlueprintOpen(next);
+                if (next) {
+                  setBlocPanelOpen(false);
+                  controller.toggleChinaBlueprintOverlay(true);
+                } else {
+                  controller.toggleChinaBlueprintOverlay(false);
+                }
+              }}
+              aria-label="中国战略蓝图"
+              title="中国东西区划与海洋基地 3D 战略蓝图"
+            >
+              <Compass size={18} />
+            </button>
+          )}
           <button
             className={`icon-button ${telemetryOpen ? "is-active" : ""}`}
             onClick={() => setTelemetryOpen(true)}
@@ -900,8 +933,20 @@ function GameInterface({ controller }: { controller: GameController }) {
         <SecondProjectList state={state} controller={{ ...controller, selectSecondProject: (id) => { setBlocPanelOpen(false); controller.selectSecondProject(id); } }} />
       )}
 
-      {blocPanelOpen && state.selectedZone === "earth" && (
+      {blocPanelOpen && !blueprintOpen && state.selectedZone === "earth" && (
         <BlocPanel state={state} controller={controller} onClose={() => setBlocPanelOpen(false)} onResult={onResult} />
+      )}
+
+      {blueprintOpen && state.controlledBloc === "china" && (
+        <ChinaBlueprintDrawer
+          state={state}
+          controller={controller}
+          onClose={() => {
+            setBlueprintOpen(false);
+            controller.toggleChinaBlueprintOverlay(false);
+          }}
+          onResult={onResult}
+        />
       )}
 
       {state.term === 1 ? (
@@ -910,16 +955,28 @@ function GameInterface({ controller }: { controller: GameController }) {
           controller={{ ...controller, selectProject: (id) => { setBlocPanelOpen(false); controller.selectProject(id); } }}
           treasuryHistory={treasurySeries}
           onResult={onResult}
-          onOpenBlocs={() => { if (state.controlledBloc && !state.viewedBloc) controller.selectBloc(state.controlledBloc); setBlocPanelOpen(true); }}
+          onOpenBlocs={() => {
+            setBlueprintOpen(false);
+            if (state.controlledBloc && !state.viewedBloc) controller.selectBloc(state.controlledBloc);
+            setBlocPanelOpen(true);
+          }}
           onOpenTelemetry={() => setTelemetryOpen(true)}
         />
       ) : state.second.taiwanPanel === "taiwan" ? (
         <TaiwanPanel state={state} controller={controller} onResult={onResult} />
       ) : (
-        <SecondProjectDetail state={state} controller={controller} onResult={onResult} />
+        <SecondProjectDetail
+          state={state}
+          controller={controller}
+          onResult={onResult}
+          onOpenBlueprint={() => {
+            setBlocPanelOpen(false);
+            setBlueprintOpen(true);
+          }}
+        />
       )}
 
-      {!blocPanelOpen && <div className="view-hint"><span className="live-dot" />拖拽旋转 · 滚轮缩放 · 点击天体聚焦</div>}
+      {!blocPanelOpen && !blueprintOpen && <div className="view-hint"><span className="live-dot" />拖拽旋转 · 滚轮缩放 · 点击天体聚焦</div>}
 
       <footer className="bottom-bar panel">
         <div className="turn-block">

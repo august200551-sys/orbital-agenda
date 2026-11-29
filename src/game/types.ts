@@ -106,6 +106,16 @@ export interface ActorState {
   seenEvents: string[];
 }
 
+export type ChinaBlueprintId =
+  | "southwest_agri"
+  | "tibet_hypoxic"
+  | "xinjiang_recovery"
+  | "east_tech_corridor"
+  | "marine_intertidal"
+  | "marine_defense"
+  | "marine_purification"
+  | "marine_undersea_city";
+
 export interface SecondTermState {
   year: number;
   settlements: number;
@@ -118,6 +128,9 @@ export interface SecondTermState {
   taiwanFocused: boolean;
   taiwanPanel: TaiwanPanel;
   tsmcOpen: boolean;
+  chinaBlueprint: ChinaBlueprintId[];
+  blueprintOverlay: boolean;
+  focusedSite: ChinaBlueprintId | null;
 }
 
 export interface SecondEventChoice {
@@ -187,6 +200,9 @@ export interface GameController {
   focusTaiwan(panel: "taiwan" | "chip"): void;
   closeTaiwan(): void;
   setTsmcOpen(open: boolean): void;
+  toggleChinaBlueprintOverlay(open?: boolean): void;
+  focusChinaBlueprintSite(id: ChinaBlueprintId | null): void;
+  deployChinaBlueprintSite(id: ChinaBlueprintId): ActionResult;
   unlockQuantumComputer(year: number): ActionResult;
   purchaseChip(year: number): ActionResult;
   resolveSecondEvent(choiceId: string): void;
