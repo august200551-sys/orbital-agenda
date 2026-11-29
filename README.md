@@ -2,6 +2,10 @@
 
 一款以地球—月球体系为舞台的三维政治策略游戏，支持浏览器、Android 与 iOS。玩家从中国、欧盟、美国、俄罗斯中选择一个地缘政治集团：第一任期从 2012 年开始，在 32 个季度内完成 AI 发展、海洋探索、SpaceX 可复用航天合作、拉格朗日点移民局、月球远地点勘探与载人登月六条议程；胜利后可进入 2019—2036 年的第二任期，继续推演量子科技、芯片、公共建设与复用航天。
 
+## 在线试玩
+
+公开网址：[https://august200551-sys.github.io/orbital-agenda/](https://august200551-sys.github.io/orbital-agenda/)。无需安装，使用现代浏览器即可打开。`main` 分支更新后由 `.github/workflows/deploy-pages.yml` 自动构建并发布到 GitHub Pages，静态子路径路由使用 `HashRouter`。
+
 ## 开源与素材许可
 
 原创代码及项目原创文档采用 [MIT License](LICENSE)。第三方数据和素材仍遵循原有许可，具体来源见 [CREDITS](CREDITS.md)。权利未确认的图片与台积电模型没有包含在公开仓库中，缺失文件及恢复说明见 [ASSET-NOTICE](ASSET-NOTICE.md)；这些文件并未被重新声明为 MIT。
