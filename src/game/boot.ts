@@ -31,6 +31,9 @@ export function startGame(canvas: HTMLCanvasElement): GameController {
     audio.sfx("ui");
   }, (progress) => {
     simulation.updateLunarMappingProgress(progress);
+  }, (siteId) => {
+    simulation.focusChinaBlueprintSite(siteId);
+    audio.sfx("ui");
   });
 
   const startNew = () => {
@@ -79,6 +82,13 @@ export function startGame(canvas: HTMLCanvasElement): GameController {
     focusTaiwan: (panel) => { simulation.focusTaiwan(panel); audio.sfx("move"); },
     closeTaiwan: () => { simulation.closeTaiwan(); audio.sfx("ui"); },
     setTsmcOpen: (open) => { simulation.setTsmcOpen(open); audio.sfx("ui"); },
+    toggleChinaBlueprintOverlay: (open) => { simulation.toggleChinaBlueprintOverlay(open); audio.sfx("ui"); },
+    focusChinaBlueprintSite: (id) => { simulation.focusChinaBlueprintSite(id); audio.sfx("move"); },
+    deployChinaBlueprintSite: (id) => {
+      const result = simulation.deployChinaBlueprintSite(id);
+      audio.sfx(result.ok ? "pickup" : "hit");
+      return result;
+    },
     unlockQuantumComputer: (year) => {
       const result = simulation.unlockQuantumComputer(year);
       audio.sfx(result.ok ? "pickup" : "hit");

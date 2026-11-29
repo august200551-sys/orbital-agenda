@@ -1,4 +1,5 @@
 import { BLOC_MAP, BLOCS, EVENT_MAP, EVENTS, POLICIES, PROJECTS, PROJECT_MAP } from "./data";
+import { CHINA_BLUEPRINT_IDS, CHINA_BLUEPRINT_MAP } from "./china-blueprint";
 import {
   CHIP_DEALS, SECOND_EVENTS, SECOND_TERM_MAX_SETTLEMENTS, SECOND_TERM_START,
   SETTLEMENTS_PER_YEAR, eventsForYear, initialSecondTermState,
@@ -7,7 +8,7 @@ import { CHANGE_MISSION_SEQUENCE } from "./change-mission";
 import { LUNAR_SCIENCE_SEQUENCE } from "./lunar-science";
 import { storage } from "./storage";
 import type {
-  ActionResult, ActorState, BlocId, ChangeMissionEventId, EventDef, GameController, GameSnapshot, LunarScienceEventId, Metric,
+  ActionResult, ActorState, BlocId, ChangeMissionEventId, ChinaBlueprintId, EventDef, GameController, GameSnapshot, LunarScienceEventId, Metric,
   PolicyId, ProjectId, SecondProjectId, SecondTermState, Zone,
 } from "./types";
 
@@ -82,6 +83,11 @@ function normalizeSecondTerm(value: unknown): SecondTermState {
     taiwanFocused: saved.taiwanFocused === true,
     taiwanPanel: saved.taiwanPanel === "taiwan" || saved.taiwanPanel === "chip" ? saved.taiwanPanel : null,
     tsmcOpen: saved.tsmcOpen === true,
+    chinaBlueprint: strings(saved.chinaBlueprint).filter((id): id is ChinaBlueprintId => CHINA_BLUEPRINT_IDS.includes(id as ChinaBlueprintId)),
+    blueprintOverlay: saved.blueprintOverlay === true,
+    focusedSite: typeof saved.focusedSite === "string" && CHINA_BLUEPRINT_IDS.includes(saved.focusedSite as ChinaBlueprintId)
+      ? (saved.focusedSite as ChinaBlueprintId)
+      : null,
   };
 }
 
@@ -311,6 +317,84 @@ export class Simulation implements GameController {
     if (this.state.term !== 2 || this.state.controlledBloc !== "china") return;
     this.state.second = { ...this.state.second, tsmcOpen: open, taiwanFocused: open ? true : this.state.second.taiwanFocused };
     this.emit(false);
+  };
+
+  toggleChinaBlueprintOverlay = (open?: boolean): void => {
+    if (this.state.controlledBloc !== "china" || this.state.blocSelectionRequired) return;
+    const next = open === undefined ? !this.state.second.blueprintOverlay : open;
+    this.state.second = {
+      ...this.state.second,
+      blueprintOverlay: next,
+      focusedSite: next ? this.state.second.focusedSite : null,
+      taiwanFocused: next ? false : this.state.second.taiwanFocused,
+      taiwanPanel: next ? null : this.state.second.taiwanPanel,
+    };
+    if (next) {
+      this.state.selectedZone = "earth";
+      this.state.viewedBloc = "china";
+      this.state.notice = "已开启中国东西区划（1 农业 / 2 科技）与北部湾—渤海海洋基地 3D 战略图层。";
+      this.state.noticeTone = "good";
+    }
+    this.emit(false);
+  };
+
+  focusChinaBlueprintSite = (id: ChinaBlueprintId | null): void => {
+    if (this.state.controlledBloc !== "china" || this.state.blocSelectionRequired) return;
+    if (id && !CHINA_BLUEPRINT_MAP[id]) return;
+    this.state.second = {
+      ...this.state.second,
+      blueprintOverlay: id ? true : this.state.second.blueprintOverlay,
+      focusedSite: id,
+      taiwanFocused: false,
+      taiwanPanel: null,
+    };
+    if (id) {
+      this.state.selectedZone = "earth";
+      this.state.viewedBloc = "china";
+      this.state.notice = `已聚焦 ${CHINA_BLUEPRINT_MAP[id].name}（${CHINA_BLUEPRINT_MAP[id].region}）。`;
+      this.state.noticeTone = "neutral";
+    }
+    this.emit(false);
+  };
+
+  deployChinaBlueprintSite = (id: ChinaBlueprintId): ActionResult => {
+    const site = CHINA_BLUEPRINT_MAP[id];
+    if (!site) return { ok: false, message: "未找到对应的战略蓝图节点。" };
+    if (this.state.controlledBloc !== "china") return { ok: false, message: "该战略区划蓝图仅对中国集团开放。" };
+    if (this.state.term !== 2 || this.state.phase !== "playing") {
+      return { ok: false, message: "当前为第一任期预览模式；进入第二任期后可正式立项部署。" };
+    }
+    if (this.state.currentEvent || this.state.second.pendingEvents.length) {
+      return { ok: false, message: "请先处理当前大事件。" };
+    }
+    if (this.state.second.chinaBlueprint.includes(id)) {
+      return { ok: false, message: `${site.shortName}已完成立项部署。` };
+    }
+    if (this.state.actions < site.actionCost) {
+      return { ok: false, message: `行政力不足，需要 ${site.actionCost} 点行政力。` };
+    }
+    if (this.state.treasury < site.treasuryCost) {
+      return { ok: false, message: `财政余额不足，需要 ${site.treasuryCost}。` };
+    }
+
+    this.state.actions -= site.actionCost;
+    this.state.treasury = round(this.state.treasury - site.treasuryCost);
+    if (site.effects.research) this.state.research = Math.max(0, round(this.state.research + site.effects.research));
+    if (site.effects.approval) this.state.approval = Math.max(0, round(this.state.approval + site.effects.approval));
+    if (site.effects.debt) this.state.debt = Math.max(0, round(this.state.debt + site.effects.debt));
+
+    this.state.second = {
+      ...this.state.second,
+      chinaBlueprint: [...this.state.second.chinaBlueprint, id],
+      blueprintOverlay: true,
+      focusedSite: id,
+    };
+    const statusWord = site.stage === "deployable" ? "正式部署落地" : site.stage === "theory_term3" ? "完成理论立项（待第三任期初次装机）" : "完成远景地质论证立项";
+    this.log(`中国战略蓝图 · ${site.name}：${statusWord}。`, "good");
+    this.state.notice = `${site.shortName}${statusWord}。`;
+    this.state.noticeTone = "good";
+    this.emit();
+    return { ok: true, message: `${site.shortName}${statusWord}！` };
   };
 
   selectBloc = (blocId: BlocId): void => {
