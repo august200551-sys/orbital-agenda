@@ -23,8 +23,10 @@ React 通过 `useSyncExternalStore` 读取 `Simulation.getSnapshot()`。用户�
 |---|---|
 | `src/main.tsx` | React 入口、Service Worker 注册 |
 | `src/App.tsx` | 页面路由 |
-| `src/pages/Home.tsx` | 第一任期 UI、共享 HUD、存档与事件界面 |
+| `src/pages/Home.tsx` | 第一任期 UI、共享 HUD、动效指标条、存档与事件界面 |
 | `src/pages/SecondTerm.tsx` | 第二任期项目、量子、芯片、台湾和年度事件 UI |
+| `src/components/TelemetryViz.tsx` | 无依赖 SVG 数据可视化（进度环、财政收支构成条、趋势折线、四集团对比、战略态势仪表盘、影响标签） |
+| `src/components/telemetry.test.ts` | 遥测历史记录与事件影响解析单元测试 |
 | `src/game/boot.ts` | 控制器组装、键盘、音效、游戏循环和调试接口 |
 | `src/game/simulation.ts` | 全部规则、AI 推演、事件、季度结算、胜负和存档规范化 |
 | `src/game/types.ts` | 控制器、状态、事件和第二任期类型 |
