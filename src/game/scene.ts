@@ -13,6 +13,7 @@ import {
 } from "./earth-system";
 import { setSolarDirectionEcliptic, solarDeclination, solarEclipticLongitude } from "./solar";
 import { OPTIONAL_ASSETS } from "./optional-assets";
+import { ProceduralGalaxy } from "./procedural-galaxy";
 import type { BlocId, ChinaBlueprintId, GameSnapshot, Zone } from "./types";
 
 const ZONE_POSITIONS: Record<Zone, THREE.Vector3> = {
@@ -345,6 +346,12 @@ export class OrbitalScene {
   private earthDetailTarget = 0;
   private disposed = false;
   private envTarget?: THREE.WebGLRenderTarget;
+  private proceduralGalaxy: ProceduralGalaxy;
+  private galaxyMode = false;
+  private galaxyCameraPosition = new THREE.Vector3();
+  private galaxyCameraTarget = new THREE.Vector3();
+  private galaxyMinDistance = 2.385;
+  private galaxyMaxDistance = 30;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -387,6 +394,9 @@ export class OrbitalScene {
     this.scene.add(this.milkyWay);
     this.stars = this.createStars();
     this.scene.add(this.stars);
+    this.proceduralGalaxy = new ProceduralGalaxy(window.matchMedia("(pointer: coarse)").matches, this.renderer);
+    this.scene.add(this.proceduralGalaxy.group);
+    this.proceduralGalaxy.resize(window.innerHeight, this.camera.fov);
     this.addLighting();
     this.addWorld();
     this.addEvents();
@@ -1404,6 +1414,7 @@ export class OrbitalScene {
     this.renderer.setSize(width, height, false);
     this.labelRenderer.setSize(width, height);
     this.stars.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+    this.proceduralGalaxy.resize(height, this.camera.fov);
   };
 
   private prepareChangeMoonTexture(): void {
@@ -1481,6 +1492,55 @@ export class OrbitalScene {
     }
   }
 
+  setGalaxyMode(enabled: boolean): boolean {
+    if (this.galaxyMode === enabled) return enabled;
+    this.galaxyMode = enabled;
+    if (enabled) {
+      this.galaxyCameraPosition.copy(this.camera.position);
+      this.galaxyCameraTarget.copy(this.controls.target);
+      this.galaxyMinDistance = this.controls.minDistance;
+      this.galaxyMaxDistance = this.controls.maxDistance;
+      this.proceduralGalaxy.setVisible(true);
+      this.earth.visible = false;
+      this.moon.visible = false;
+      this.lagrange.visible = false;
+      this.rocketAnchor.visible = false;
+      if (this.earthMoonRoute) this.earthMoonRoute.visible = false;
+      if (this.moonOrbitLine) this.moonOrbitLine.visible = false;
+      this.milkyWay.visible = false;
+      this.stars.visible = false;
+      this.labelRenderer.domElement.style.display = "none";
+      this.focusZone = null;
+      this.trackedBloc = null;
+      this.controls.minDistance = 2.5;
+      this.controls.maxDistance = 90;
+      this.controls.maxPolarAngle = Math.PI;
+      this.controls.target.set(0, 0, 0);
+      this.camera.position.set(0, 10, 32);
+    } else {
+      this.proceduralGalaxy.setVisible(false);
+      this.earth.visible = true;
+      this.moon.visible = true;
+      this.lagrange.visible = true;
+      this.rocketAnchor.visible = true;
+      if (this.earthMoonRoute) this.earthMoonRoute.visible = true;
+      this.milkyWay.visible = true;
+      this.stars.visible = true;
+      this.labelRenderer.domElement.style.display = "";
+      this.controls.minDistance = this.galaxyMinDistance;
+      this.controls.maxDistance = this.galaxyMaxDistance;
+      this.controls.maxPolarAngle = Math.PI * 0.82;
+      this.camera.position.copy(this.galaxyCameraPosition);
+      this.controls.target.copy(this.galaxyCameraTarget);
+    }
+    this.controls.update();
+    return enabled;
+  }
+
+  isGalaxyMode(): boolean {
+    return this.galaxyMode;
+  }
+
   private updateSunDirection(): void {
     // The current game date supplies the season; Earth's spin supplies the
     // daily hour angle. Only the axis is tilted: the Sun stays in world XZ,
@@ -1493,6 +1553,7 @@ export class OrbitalScene {
   }
 
   sync(state: GameSnapshot): void {
+    if (this.galaxyMode) return;
     this.solarYear = state.term === 1 ? 2012 + Math.floor(Math.max(0, state.turn - 1) / 4) : state.second.year;
     this.solarDayOfYear = state.term === 1
       ? (Math.max(0, state.turn - 1) * 91.25) % 365
@@ -1680,6 +1741,13 @@ export class OrbitalScene {
 
   update(dt: number, animate = true): void {
     if (!animate) return;
+    if (this.galaxyMode) {
+      this.elapsed += dt;
+      this.proceduralGalaxy.update(dt);
+      this.proceduralGalaxy.updateCamera(this.camera);
+      this.updateCameraMotion();
+      return;
+    }
     const updateStarted = performance.now();
     this.elapsed += dt;
     const earthDistance = this.camera.position.distanceTo(ZONE_POSITIONS.earth);
@@ -1823,6 +1891,9 @@ export class OrbitalScene {
       updateMs: Number(this.updateCost.toFixed(2)), weatherMs: Number(this.weatherCost.toFixed(2)), renderMs: Number(this.renderCost.toFixed(2)),
       triangles: this.renderer.info.render.triangles, quality: this.lowQuality ? "low" : "high", gpu,
       starCount: this.stars.geometry.getAttribute("position").count,
+      galaxyMode: this.galaxyMode,
+      galaxyStarCount: this.proceduralGalaxy.starCount,
+      galaxyDustCount: this.proceduralGalaxy.dustCount,
       starVisibility: Number(this.earthDetail.toFixed(3)),
       milkyWayVisibility: Number((this.milkyWay.material.uniforms.uVisibility.value * 0.88).toFixed(3)),
       earthGlow: 1,
@@ -1954,6 +2025,7 @@ export class OrbitalScene {
     this.canvas.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("resize", this.resize);
     this.controls.dispose();
+    this.proceduralGalaxy.dispose();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Line) {
         object.geometry.dispose();

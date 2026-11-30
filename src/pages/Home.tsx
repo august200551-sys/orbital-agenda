@@ -728,10 +728,17 @@ function GameInterface({ controller }: { controller: GameController }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [telemetryOpen, setTelemetryOpen] = useState(false);
   const [blueprintOpen, setBlueprintOpen] = useState(false);
+  const [galaxyMode, setGalaxyMode] = useState(controller.isGalaxyMode());
   const [blocPanelOpen, setBlocPanelOpen] = useState(false);
   const [muted, setMuted] = useState(controller.isMuted());
   const [toast, setToast] = useState("");
   const [history, setHistory] = useState<TelemetryPoint[]>([]);
+
+  useEffect(() => {
+    const handle = (event: Event) => setGalaxyMode((event as CustomEvent<boolean>).detail);
+    window.addEventListener("galaxy-mode", handle);
+    return () => window.removeEventListener("galaxy-mode", handle);
+  }, []);
 
   const sessionKey = `${state.term}-${state.controlledBloc ?? "none"}`;
 
@@ -786,6 +793,18 @@ function GameInterface({ controller }: { controller: GameController }) {
   }
   if (state.phase === "victory" || state.phase === "gameover") {
     return <EndScreen state={state} controller={controller} />;
+  }
+
+  if (galaxyMode) {
+    return <div className="galaxy-mode-hud">
+      <div className="galaxy-mode-card">
+        <span className="modal-eyebrow">MILKY WAY EXPLORER · G</span>
+        <h1>3D 银河结构</h1>
+        <p>四旋臂、中央银棒、星际尘埃带、球状星团与太阳银河轨道。拖拽旋转，滚轮或双指缩放。</p>
+        <small>数据与算法适配自 likeak-lab / deep-earth-3d；原 HYG 星空会在返回后恢复。</small>
+      </div>
+      <button className="primary-button" onClick={controller.toggleGalaxyMode}><ArrowRight size={17} />返回轨道议程<kbd>G</kbd></button>
+    </div>;
   }
 
   const approvalTone = state.approval < 25 ? "danger" : state.approval > 100 ? "overdrive" : "";
@@ -873,6 +892,14 @@ function GameInterface({ controller }: { controller: GameController }) {
         </div>
 
         <div className="top-actions">
+          <button
+            className="icon-button"
+            onClick={controller.toggleGalaxyMode}
+            aria-label="打开银河视图"
+            title="3D 银河结构 (G)"
+          >
+            <Sparkles size={18} />
+          </button>
           {state.controlledBloc === "china" && (
             <button
               className={`icon-button blueprint-toggle-btn ${blueprintOpen || state.second.blueprintOverlay ? "is-active" : ""}`}

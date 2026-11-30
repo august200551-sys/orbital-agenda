@@ -113,6 +113,13 @@ export function startGame(canvas: HTMLCanvasElement): GameController {
     toggleMute: () => audio.toggleMute(),
     isMuted: () => audio.muted,
     clearSave: simulation.clearSave,
+    toggleGalaxyMode: () => {
+      const enabled = scene.setGalaxyMode(!scene.isGalaxyMode());
+      if (!enabled) scene.sync(simulation.getSnapshot());
+      window.dispatchEvent(new CustomEvent("galaxy-mode", { detail: enabled }));
+      return enabled;
+    },
+    isGalaxyMode: () => scene.isGalaxyMode(),
   };
 
   const unsubscribe = simulation.subscribe(() => {
@@ -152,6 +159,10 @@ export function startGame(canvas: HTMLCanvasElement): GameController {
       event.preventDefault(); simulation.resume(); audio.sfx("ui");
     } else if (event.code === "KeyM") {
       audio.toggleMute();
+    } else if (event.code === "KeyG" && (phase === "playing" || phase === "paused") && target?.tagName !== "BUTTON") {
+      event.preventDefault();
+      controller.toggleGalaxyMode();
+      audio.sfx("ui");
     }
   };
   window.addEventListener("keydown", onKey);

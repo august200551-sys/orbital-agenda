@@ -27,3 +27,5 @@
 - 第一任期 GLD100 科学成果事件按用户指定内容展示三项公开文献，仅提供原始出版方链接，不下载或重新托管 PDF：Scholten 等（2011）LPSC 摘要 2046，https://www.lpi.usra.edu/meetings/lpsc2011/pdf/2046.pdf ；Scholten、Oberst 与 Robinson（2011）EPSC–DPS2011-1272，https://meetingorganizer.copernicus.org/EPSC-DPS2011/EPSC-DPS2011-1272-1.pdf ；Scholten 等（2012）Journal of Geophysical Research: Planets 论文，https://doi.org/10.1029/2011JE003926 。
 - 上述资产的 Three.js 运行模块及许可证随附于 `public/models/`。
 - Three.js：MIT；Lucide 图标：ISC；其余依赖许可证见各自软件包。
+
+- 银河生成模型：四旋臂、中央银棒、星际尘埃带、球状星团、大小麦哲伦云与太阳银河轨道的算法及部分常量，改编自 `likeak-lab/deep-earth-3d`（私有仓库，已获仓库所有者邀请查看并允许参考）。原项目采用原生 WebGL，本仓库将其适配为 Three.js `BufferGeometry` 与 GLSL1 着色器，未整库复制或替换原应用。原作者保留其原始权利，这部分改编不单独声明为 MIT；HYG 星空目录仍沿用原 CC BY-SA 4.0。

@@ -41,6 +41,8 @@ React 通过 `useSyncExternalStore` 读取 `Simulation.getSnapshot()`。用户�
 | `src/game/earth-system.ts` | WGS84 几何、五层光学大气、OVATION 极光 |
 | `src/game/solar.ts` | 太阳赤纬和黄经计算 |
 | `src/game/solar.test.ts` | 太阳方向单元测试 |
+| `src/game/procedural-galaxy.ts` | 适配自 deep-earth-3d 的 3D 银河生成器：旋臂、尘埃、星群和太阳轨道；独立视图，不改变玩法状态 |
+| `src/game/procedural-galaxy.test.ts` | 银河数据、确定性、移动端降采样与动画单元测试 |
 | `src/game/engine.ts` | 固定步长循环 |
 | `src/game/audio.ts` | 合成音效和环境音 |
 | `src/game/storage.ts` | `localStorage` 安全读写包装 |

@@ -215,4 +215,6 @@ export interface GameController {
   toggleMute(): boolean;
   isMuted(): boolean;
   clearSave(): void;
+  toggleGalaxyMode(): boolean;
+  isGalaxyMode(): boolean;
 }

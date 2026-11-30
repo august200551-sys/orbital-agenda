@@ -843,4 +843,7 @@ export class Simulation implements GameController {
 
   toggleMute = (): boolean => { this.muted = !this.muted; return this.muted; };
   isMuted = (): boolean => this.muted;
+  // Galaxy exploration is a view-only concern owned by OrbitalScene.
+  toggleGalaxyMode = (): boolean => false;
+  isGalaxyMode = (): boolean => false;
 }

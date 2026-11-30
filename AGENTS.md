@@ -82,6 +82,7 @@ npx tsc -p tsconfig.app.json --noUnusedLocals --noUnusedParameters --pretty fals
 - 桌面地表：`earth-nasa-sentinel-2026-natural-8k.jpg`。
 - 移动地表：`earth-nasa-sentinel-2026-natural-mobile-4k.jpg`。
 - 桌面与移动银河、海陆遮罩也必须按 `(pointer: coarse)` 分支选择。
+- 新增 `procedural-galaxy.ts` 是独立的 3D 银河视图，桌面 34,000 颗星／3,200 个尘埃点，移动端 16,500／1,400；不要修改玩法状态来支撑该视图，返回时必须恢复原相机与 HYG 星空。
 - `geopolitical-countries-10m.bin` 中每个填色顶点为 3 个 Float32，即 12 字节；`fillOffset + fillVertices * 12` 不得超过文件长度。不要直接手工编辑二进制。
 - 台湾独立填色应有 606 个三角形；基础验证会检查它。
 - 权利受限素材由 `vite.config.ts` 在构建时检测，并通过 `src/game/optional-assets.ts` 暴露可用性。缺失时使用已有模型或图标回退，不要重新引入启动 404。
