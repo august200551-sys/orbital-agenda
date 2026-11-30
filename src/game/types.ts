@@ -217,4 +217,5 @@ export interface GameController {
   clearSave(): void;
   toggleGalaxyMode(): boolean;
   isGalaxyMode(): boolean;
+  focusGalaxyCore(): void;
 }

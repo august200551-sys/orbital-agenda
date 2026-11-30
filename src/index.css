@@ -3134,7 +3134,7 @@ kbd {
 .galaxy-mode-card h1 { margin: 7px 0 8px; font-size: 24px; font-weight: 600; }
 .galaxy-mode-card p { margin: 0 0 10px; color: #9db2bc; font-size: 12px; line-height: 1.75; }
 .galaxy-mode-card small { display: block; color: #627c87; font-size: 9px; line-height: 1.6; }
-.galaxy-mode-hud .primary-button { pointer-events: auto; }
+.galaxy-mode-hud button { pointer-events: auto; }
 @media (max-width: 760px) {
   .galaxy-mode-hud { padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
   .galaxy-mode-card { max-width: none; padding: 14px 16px; }

@@ -120,6 +120,7 @@ export function startGame(canvas: HTMLCanvasElement): GameController {
       return enabled;
     },
     isGalaxyMode: () => scene.isGalaxyMode(),
+    focusGalaxyCore: () => { scene.focusGalaxyCore(); audio.sfx("move"); },
   };
 
   const unsubscribe = simulation.subscribe(() => {

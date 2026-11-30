@@ -3,9 +3,12 @@ import * as THREE from "three";
 import {
   GALAXY_SUN_RADIUS,
   ProceduralGalaxy,
+  BH_S_STARS,
   buildGalaxyDustClouds,
   buildGalaxyStarfield,
+  computeSStarsLive,
   computeSunGalacticPos,
+  solveKeplerE,
 } from "./procedural-galaxy";
 
 const allFinite = (values: Float32Array) => Array.from(values).every((value) => Number.isFinite(value));
@@ -61,6 +64,35 @@ describe("procedural galaxy data", () => {
     expect((stars.material as THREE.ShaderMaterial).uniforms.uFocalPx.value).toBeGreaterThan(0);
     expect(galaxy.starCount).toBe(16500);
     expect(galaxy.dustCount).toBe(1400);
+    expect(() => galaxy.dispose()).not.toThrow();
+  });
+
+  it("solves Kepler's equation and computes finite S-star positions and speeds", () => {
+    for (const star of BH_S_STARS) {
+      const E = solveKeplerE(1.2, star.e);
+      expect(E - star.e * Math.sin(E)).toBeCloseTo(1.2, 5);
+    }
+    const live = computeSStarsLive(2.4);
+    expect(live).toHaveLength(5);
+    for (const star of live) {
+      expect(allFinite(new Float32Array(star.pos))).toBe(true);
+      expect(star.speedKmS).toBeGreaterThan(0);
+      expect(star.speedFracC).toBeGreaterThanOrEqual(0);
+      expect(star.speedFracC).toBeLessThan(1);
+    }
+  });
+
+  it("reveals the S-star cluster only near the galactic core", () => {
+    const renderer = { getPixelRatio: () => 1 } as unknown as THREE.WebGLRenderer;
+    const galaxy = new ProceduralGalaxy(true, renderer);
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 10, 32);
+    galaxy.updateCamera(camera);
+    expect(galaxy.isCoreClose()).toBe(false);
+    camera.position.set(0, 1.8, 6.5);
+    galaxy.updateCamera(camera);
+    expect(galaxy.isCoreClose()).toBe(true);
+    expect(galaxy.sStarCount).toBe(5);
     expect(() => galaxy.dispose()).not.toThrow();
   });
 });

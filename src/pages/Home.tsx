@@ -803,6 +803,7 @@ function GameInterface({ controller }: { controller: GameController }) {
         <p>四旋臂、中央银棒、星际尘埃带、球状星团与太阳银河轨道。拖拽旋转，滚轮或双指缩放。</p>
         <small>数据与算法适配自 likeak-lab / deep-earth-3d；原 HYG 星空会在返回后恢复。</small>
       </div>
+      <button className="secondary-button" onClick={controller.focusGalaxyCore}><Orbit size={17} />聚焦银心</button>
       <button className="primary-button" onClick={controller.toggleGalaxyMode}><ArrowRight size={17} />返回轨道议程<kbd>G</kbd></button>
     </div>;
   }

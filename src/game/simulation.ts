@@ -846,4 +846,5 @@ export class Simulation implements GameController {
   // Galaxy exploration is a view-only concern owned by OrbitalScene.
   toggleGalaxyMode = (): boolean => false;
   isGalaxyMode = (): boolean => false;
+  focusGalaxyCore = (): void => {};
 }

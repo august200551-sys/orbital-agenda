@@ -418,13 +418,183 @@ void main() {
   gl_FragColor = vec4(vec3(0.055, 0.032, 0.024), soft * vAlpha * uOpacity);
 }`;
 
+export interface SStarDefinition {
+  key: string;
+  name: string;
+  a: number;
+  e: number;
+  incDeg: number;
+  raanDeg: number;
+  argDeg: number;
+  periodSec: number;
+  phase0: number;
+  peakKmS: number;
+  size: number;
+  color: [number, number, number];
+}
+
+export const BH_S_STARS: SStarDefinition[] = [
+  { key: "s2", name: "S2 (S0-2)", a: 2.35, e: 0.81, incDeg: 46, raanDeg: 28, argDeg: 62, periodSec: 8.8, phase0: 0.25, peakKmS: 7650, size: 0.14, color: [0.68, 0.90, 1.00] },
+  { key: "s62", name: "S62", a: 2.05, e: 0.82, incDeg: 68, raanDeg: 145, argDeg: -38, periodSec: 6.4, phase0: 2.80, peakKmS: 24800, size: 0.11, color: [0.96, 0.95, 1.00] },
+  { key: "s38", name: "S38", a: 2.75, e: 0.78, incDeg: 32, raanDeg: -72, argDeg: 118, periodSec: 11.4, phase0: 4.35, peakKmS: 6200, size: 0.11, color: [1.00, 0.86, 0.62] },
+  { key: "s14", name: "S14", a: 3.10, e: 0.84, incDeg: 78, raanDeg: 215, argDeg: 22, periodSec: 13.8, phase0: 1.55, peakKmS: 8900, size: 0.10, color: [0.78, 0.84, 1.00] },
+  { key: "s55", name: "S55", a: 2.55, e: 0.72, incDeg: 24, raanDeg: -148, argDeg: -85, periodSec: 9.8, phase0: 5.20, peakKmS: 5100, size: 0.10, color: [1.00, 0.74, 0.56] },
+];
+
+export function solveKeplerE(M: number, e: number): number {
+  const twoPi = Math.PI * 2;
+  const mWrap = ((M % twoPi) + twoPi) % twoPi;
+  let E = mWrap + e * Math.sin(mWrap) * (1 + e * Math.cos(mWrap));
+  for (let i = 0; i < 5; i++) {
+    const f = E - e * Math.sin(E) - mWrap;
+    const fp = 1 - e * Math.cos(E);
+    E -= f / Math.max(1e-5, fp);
+  }
+  return E;
+}
+
+function sStarBasis(star: SStarDefinition): { P: [number, number, number]; Q: [number, number, number] } {
+  const d2r = Math.PI / 180;
+  const i = star.incDeg * d2r;
+  const o = star.raanDeg * d2r;
+  const w = star.argDeg * d2r;
+  const ci = Math.cos(i), si = Math.sin(i);
+  const co = Math.cos(o), so = Math.sin(o);
+  const cw = Math.cos(w), sw = Math.sin(w);
+  return {
+    P: [co * cw - so * sw * ci, sw * si, so * cw + co * sw * ci],
+    Q: [-co * sw - so * cw * ci, cw * si, -so * sw + co * cw * ci],
+  };
+}
+
+export function computeSStarPosAtE(star: SStarDefinition, E: number): { pos: [number, number, number]; r: number } {
+  const { P, Q } = sStarBasis(star);
+  const xOrb = star.a * (Math.cos(E) - star.e);
+  const yOrb = star.a * Math.sqrt(Math.max(0.01, 1 - star.e * star.e)) * Math.sin(E);
+  const pos: [number, number, number] = [
+    P[0] * xOrb + Q[0] * yOrb,
+    P[1] * xOrb + Q[1] * yOrb,
+    P[2] * xOrb + Q[2] * yOrb,
+  ];
+  return { pos, r: Math.hypot(...pos) };
+}
+
+export function computeSStarsLive(timeSec: number) {
+  return BH_S_STARS.map((star) => {
+    const M = star.phase0 + timeSec / star.periodSec * Math.PI * 2;
+    const E = solveKeplerE(M, star.e);
+    const { pos, r } = computeSStarPosAtE(star, E);
+    const rPeri = star.a * (1 - star.e);
+    const vNorm = Math.sqrt(Math.max(0.02, (2 / Math.max(0.1, r) - 1 / star.a) / (2 / rPeri - 1 / star.a)));
+    const speedKmS = star.peakKmS * vNorm;
+    return { ...star, E, M, pos, r, speedKmS, speedFracC: speedKmS / 299792.458 };
+  });
+}
+
+export function buildSStarOrbitRing(star: SStarDefinition, segs = 72): Float32Array {
+  const positions = new Float32Array((segs + 1) * 3);
+  for (let i = 0; i <= segs; i++) {
+    const E = i / segs * Math.PI * 2;
+    const { pos } = computeSStarPosAtE(star, E);
+    positions.set(pos, i * 3);
+  }
+  return positions;
+}
+
+export function buildSStarTrail(star: SStarDefinition, timeSec: number, segs = 36): Float32Array {
+  const positions = new Float32Array((segs + 1) * 3);
+  const spanM = 0.62;
+  const M0 = star.phase0 + timeSec / star.periodSec * Math.PI * 2;
+  for (let i = 0; i <= segs; i++) {
+    const E = solveKeplerE(M0 - i / segs * spanM, star.e);
+    const { pos } = computeSStarPosAtE(star, E);
+    positions.set(pos, i * 3);
+  }
+  return positions;
+}
+
+const BLACK_HOLE_VERTEX = `
+uniform vec3 uCenter;
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+uniform float uSize;
+varying vec2 vUv;
+void main() {
+  vUv = position.xy;
+  vec3 world = uCenter + uCamRight * (position.x * uSize) + uCamUp * (position.y * uSize);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
+}`;
+
+const BLACK_HOLE_FRAGMENT = `
+precision highp float;
+varying vec2 vUv;
+uniform float uTime;
+uniform float uTiltSin;
+uniform float uOpacity;
+void main() {
+  float r = length(vUv);
+  if (r > 1.0) discard;
+  float rShadow = 0.225;
+  float absTilt = abs(uTiltSin);
+  float tiltSign = uTiltSin >= 0.0 ? 1.0 : -1.0;
+  float shadowMask = smoothstep(rShadow + 0.015, rShadow - 0.012, r);
+  float photonR = rShadow * 1.055;
+  float photonRing = exp(-pow((r - photonR) * 44.0, 2.0)) * 1.48;
+  float pRot = -uTime * 0.72;
+  vec2 pSpin = vec2(vUv.x * cos(pRot) - vUv.y * sin(pRot), vUv.x * sin(pRot) + vUv.y * cos(pRot));
+  float ringNoise = 0.74 + 0.36 * (0.5 + 0.5 * sin(dot(pSpin, vec2(12.9898, 78.233)) * 43758.5453));
+  float dopplerRing = 0.72 + 0.48 * clamp(-vUv.x / max(0.06, r), -1.0, 1.0);
+  float photonI = photonRing * ringNoise * dopplerRing;
+  float edgeWeight = 1.0 - smoothstep(0.15, 0.85, absTilt);
+  float archBand = exp(-pow((r - (rShadow + 0.072)) * 16.5, 2.0)) * smoothstep(rShadow - 0.008, rShadow + 0.024, r);
+  float polarMask = pow(abs(vUv.y) / max(0.06, r), 0.75);
+  float archI = archBand * (0.28 + 0.82 * polarMask) * (0.35 + 0.95 * edgeWeight) * dopplerRing;
+  float diskScaleY = mix(0.165, 0.92, pow(absTilt, 0.82));
+  vec2 dPos = vec2(vUv.x, vUv.y / diskScaleY);
+  float rDisk = length(dPos);
+  float diskIn = smoothstep(rShadow * 1.06, rShadow * 1.48, rDisk);
+  float diskOut = smoothstep(0.98, 0.42, rDisk);
+  float diskRings = 0.62 + 0.38 * sin(rDisk * 38.0 - uTime * 1.8);
+  float swirlAng = -uTime * 0.82 - 4.4 / max(0.28, rDisk);
+  float cSw = cos(swirlAng), sSw = sin(swirlAng);
+  vec2 dRot = vec2(dPos.x * cSw - dPos.y * sSw, dPos.x * sSw + dPos.y * cSw);
+  float diskPlasma = 0.5 + 0.5 * sin(dot(dRot, vec2(12.9898, 78.233)) * 43758.5453);
+  float diskSwirl = smoothstep(0.24, 0.84, diskPlasma) * diskRings;
+  float dopplerDisk = mix(0.46, 1.62, smoothstep(-0.85, 0.85, -dPos.x / max(0.18, rDisk)));
+  float isFrontHalf = smoothstep(0.055, -0.045, vUv.y * tiltSign);
+  float shadowOcclude = mix(1.0 - shadowMask, 1.0, isFrontHalf);
+  float diskI = diskIn * diskOut * (0.34 + 0.88 * diskSwirl) * dopplerDisk * shadowOcclude * (1.28 - 0.26 * absTilt);
+  float outerHalo = exp(-max(0.0, r - rShadow) * 4.8) * 0.34 * (1.0 - shadowMask * 0.88);
+  float totalLight = photonI + archI + diskI + outerHalo;
+  vec3 colHot = vec3(1.00, 0.97, 0.88);
+  vec3 colGold = vec3(1.00, 0.66, 0.20);
+  vec3 colCrimson = vec3(0.92, 0.24, 0.05);
+  float heat = clamp(totalLight * 0.62 + dopplerDisk * 0.22 - rDisk * 0.24, 0.0, 1.0);
+  vec3 plasmaCol = mix(colCrimson, colGold, smoothstep(0.12, 0.56, heat));
+  plasmaCol = mix(plasmaCol, colHot, smoothstep(0.56, 1.05, heat));
+  vec3 glowRgb = (plasmaCol * totalLight) / (vec3(1.0) + plasmaCol * totalLight * 0.42);
+  float glowAlpha = clamp(totalLight * 0.88, 0.0, 0.98);
+  float finalAlpha = clamp(max(shadowMask, glowAlpha), 0.0, 1.0) * uOpacity;
+  if (finalAlpha < 0.004) discard;
+  float frontGlowOverShadow = clamp((diskI * isFrontHalf + photonI) * 1.15, 0.0, 1.0);
+  vec3 shadowBase = mix(vec3(0.003, 0.004, 0.009), glowRgb, frontGlowOverShadow);
+  vec3 finalRgb = mix(glowRgb, shadowBase, shadowMask);
+  gl_FragColor = vec4(clamp(finalRgb, 0.0, 1.0), finalAlpha);
+}`;
+
 export class ProceduralGalaxy {
   readonly group = new THREE.Group();
   readonly starCount: number;
   readonly dustCount: number;
+  readonly sStarCount = BH_S_STARS.length;
   private elapsed = 0;
   private materials: THREE.ShaderMaterial[] = [];
   private sun: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+  private sStarGroup = new THREE.Group();
+  private sStarPoints: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private sStarTrails: { star: SStarDefinition; line: THREE.Line }[] = [];
+  private blackHoleMaterial: THREE.ShaderMaterial;
+  private coreClose = false;
 
   constructor(mobile: boolean, renderer: THREE.WebGLRenderer) {
     this.group.name = "procedural-galaxy";
@@ -540,18 +710,78 @@ export class ProceduralGalaxy {
     this.sun.renderOrder = 4;
     this.group.add(this.sun);
 
-    const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.20, 20, 14),
-      new THREE.MeshBasicMaterial({ color: 0x010204 }),
-    );
-    core.renderOrder = 4;
-    this.group.add(core);
-    const photonRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.24, 0.31, 48),
-      new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-    );
-    photonRing.renderOrder = 5;
-    this.group.add(photonRing);
+    this.sStarGroup.name = "sgr-a-s-stars";
+    this.sStarGroup.visible = false;
+    this.group.add(this.sStarGroup);
+    const sStarPositions = new Float32Array(BH_S_STARS.length * 3);
+    const sStarColors = new Float32Array(BH_S_STARS.length * 3);
+    const sStarSizes = new Float32Array(BH_S_STARS.length);
+    const sStarOmegas = new Float32Array(BH_S_STARS.length);
+    const sStarKinds = new Float32Array(BH_S_STARS.length);
+    const sStarPhases = new Float32Array(BH_S_STARS.length);
+    BH_S_STARS.forEach((star, index) => {
+      sStarColors.set(star.color, index * 3);
+      sStarSizes[index] = star.size;
+      sStarPhases[index] = star.phase0;
+      const orbitGeometry = new THREE.BufferGeometry();
+      orbitGeometry.setAttribute("position", new THREE.BufferAttribute(buildSStarOrbitRing(star), 3));
+      const orbit = new THREE.Line(orbitGeometry, new THREE.LineBasicMaterial({
+        color: new THREE.Color(...star.color), transparent: true, opacity: star.key === "s2" ? 0.32 : 0.20, depthWrite: false,
+      }));
+      this.sStarGroup.add(orbit);
+      const trailGeometry = new THREE.BufferGeometry();
+      trailGeometry.setAttribute("position", new THREE.BufferAttribute(buildSStarTrail(star, 0).slice(), 3).setUsage(THREE.DynamicDrawUsage));
+      const trail = new THREE.Line(trailGeometry, new THREE.LineBasicMaterial({
+        color: new THREE.Color(...star.color), transparent: true, opacity: star.key === "s2" ? 0.86 : 0.64, depthWrite: false,
+      }));
+      this.sStarTrails.push({ star, line: trail });
+      this.sStarGroup.add(trail);
+    });
+    const sStarGeometry = new THREE.BufferGeometry();
+    sStarGeometry.setAttribute("position", new THREE.BufferAttribute(sStarPositions, 3).setUsage(THREE.DynamicDrawUsage));
+    sStarGeometry.setAttribute("starColor", new THREE.BufferAttribute(sStarColors, 3));
+    sStarGeometry.setAttribute("starSize", new THREE.BufferAttribute(sStarSizes, 1).setUsage(THREE.DynamicDrawUsage));
+    sStarGeometry.setAttribute("starOmega", new THREE.BufferAttribute(sStarOmegas, 1));
+    sStarGeometry.setAttribute("starKind", new THREE.BufferAttribute(sStarKinds, 1));
+    sStarGeometry.setAttribute("starPhase", new THREE.BufferAttribute(sStarPhases, 1));
+    const sStarMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uGalAngle: { value: 0 }, uTime: { value: 0 }, uPixelRatio: { value: pixelRatio },
+        uFocalPx: { value: 500 }, uOpacity: { value: 1 },
+      },
+      vertexShader: STAR_VERTEX,
+      fragmentShader: STAR_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.sStarPoints = new THREE.Points(sStarGeometry, sStarMaterial);
+    this.sStarPoints.frustumCulled = false;
+    this.sStarPoints.renderOrder = 7;
+    this.sStarGroup.add(this.sStarPoints);
+    this.materials.push(sStarMaterial);
+
+    this.blackHoleMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uCenter: { value: new THREE.Vector3() },
+        uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+        uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+        uSize: { value: 2.4 }, uTime: { value: 0 }, uTiltSin: { value: 0.3 }, uOpacity: { value: 1 },
+      },
+      vertexShader: BLACK_HOLE_VERTEX,
+      fragmentShader: BLACK_HOLE_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+      toneMapped: false,
+    });
+    const blackHole = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.blackHoleMaterial);
+    blackHole.renderOrder = 6;
+    blackHole.frustumCulled = false;
+    this.group.add(blackHole);
+    this.materials.push(this.blackHoleMaterial);
   }
 
   resize(height: number, fovDegrees: number): void {
@@ -570,6 +800,18 @@ export class ProceduralGalaxy {
     }
     const { pos } = computeSunGalacticPos(this.elapsed / 90);
     this.sun.position.set(pos[0], pos[1], pos[2]);
+    const liveSStars = computeSStarsLive(this.elapsed);
+    const positions = this.sStarPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const sizes = this.sStarPoints.geometry.getAttribute("starSize") as THREE.BufferAttribute;
+    liveSStars.forEach((star, index) => {
+      positions.setXYZ(index, star.pos[0], star.pos[1], star.pos[2]);
+      sizes.setX(index, star.size * (1 + star.speedFracC * 4.5));
+      const trail = this.sStarTrails[index].line.geometry.getAttribute("position") as THREE.BufferAttribute;
+      trail.array.set(buildSStarTrail(this.sStarTrails[index].star, this.elapsed));
+      trail.needsUpdate = true;
+    });
+    positions.needsUpdate = true;
+    sizes.needsUpdate = true;
   }
 
   setVisible(visible: boolean): void {
@@ -580,6 +822,19 @@ export class ProceduralGalaxy {
     for (const material of this.materials) {
       if (material.uniforms.uCamPos) material.uniforms.uCamPos.value.copy(camera.position);
     }
+    const distance = camera.position.length();
+    this.coreClose = distance < 16;
+    this.sStarGroup.visible = this.coreClose;
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+    this.blackHoleMaterial.uniforms.uCamRight.value.copy(right);
+    this.blackHoleMaterial.uniforms.uCamUp.value.copy(up);
+    this.blackHoleMaterial.uniforms.uTiltSin.value = THREE.MathUtils.clamp(camera.position.y / Math.max(0.5, distance), -0.94, 0.94);
+  }
+
+  isCoreClose(): boolean {
+    return this.coreClose;
   }
 
   dispose(): void {

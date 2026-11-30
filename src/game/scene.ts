@@ -1537,6 +1537,15 @@ export class OrbitalScene {
     return enabled;
   }
 
+  focusGalaxyCore(): void {
+    if (!this.galaxyMode) return;
+    this.focusZone = null;
+    this.trackedBloc = null;
+    this.controls.target.set(0, 0, 0);
+    this.camera.position.set(0, 1.8, 6.5);
+    this.controls.update();
+  }
+
   isGalaxyMode(): boolean {
     return this.galaxyMode;
   }
@@ -1894,6 +1903,8 @@ export class OrbitalScene {
       galaxyMode: this.galaxyMode,
       galaxyStarCount: this.proceduralGalaxy.starCount,
       galaxyDustCount: this.proceduralGalaxy.dustCount,
+      galaxySStarCount: this.proceduralGalaxy.sStarCount,
+      galaxyCoreClose: this.proceduralGalaxy.isCoreClose(),
       starVisibility: Number(this.earthDetail.toFixed(3)),
       milkyWayVisibility: Number((this.milkyWay.material.uniforms.uVisibility.value * 0.88).toFixed(3)),
       earthGlow: 1,
